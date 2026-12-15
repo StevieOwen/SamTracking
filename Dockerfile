@@ -7,10 +7,17 @@ FROM node:22-bookworm-slim AS frontend
 WORKDIR /app
 
 COPY package.json package-lock.json ./
-RUN npm ci
+
+# Install dependencies, including platform-specific optional packages
+RUN npm ci --include=optional
 
 COPY . .
+
+# Rebuild Lightning CSS native dependencies
+RUN npm rebuild lightningcss
+
 RUN npm run build
+
 
 
 # --------------------------------------------------
@@ -55,6 +62,9 @@ RUN composer install \
 
 # Copy application source
 COPY . .
+
+# Remove stale local Laravel package caches
+RUN rm -f bootstrap/cache/*.php
 
 # Copy production frontend assets
 COPY --from=frontend /app/public/build ./public/build

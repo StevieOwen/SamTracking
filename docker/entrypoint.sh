@@ -1,33 +1,32 @@
-
 #!/bin/sh
-
 set -e
 
-# Use Render's assigned port, defaulting to 10000 locally
 PORT="${PORT:-10000}"
 
+# Configure Apache to use Render's assigned port
 sed -i "s/Listen 10000/Listen ${PORT}/" /etc/apache2/ports.conf
 
 sed -i "s/<VirtualHost \*:10000>/<VirtualHost *:${PORT}>/" \
     /etc/apache2/sites-available/000-default.conf
 
-# Ensure Laravel writable directories exist
-mkdir -p \
-    storage/framework/cache \
+# Prepare Laravel directories
+mkdir -p storage/framework/cache \
     storage/framework/sessions \
     storage/framework/views \
     storage/logs \
     bootstrap/cache
 
-# Generate Laravel package manifest
+# Remove stale local Laravel package caches
+rm -f bootstrap/cache/*.php
+
+# Discover installed Laravel packages
 php artisan package:discover --ansi
 
-# Cache configuration using runtime environment variables
+# Cache Laravel configuration
 php artisan config:cache
 
-# Give Apache the required permissions
+# Set permissions
 chown -R www-data:www-data storage bootstrap/cache
-
 chmod -R ug+rwX storage bootstrap/cache
 
 # Start Apache
