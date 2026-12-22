@@ -32,16 +32,20 @@ class Discrepancy extends Model
     protected function casts(): array
     {
         return [
-            'closed_at' => 'datetime',
+            'resolved_at' => 'datetime',
         ];
     }
-
     public function shipment():BelongsTo
     {
         return $this->belongsTo(Shipment::class,'shipment_id');
     }
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(
+            User::class,'resolved_by','user_id');
+    }
 
-    public function assignemnts():HasMany
+    public function assignments():HasMany
     {
         return $this->hasMany(Discrepancy_assignment::class,'discrepancy_id');
     }
@@ -66,8 +70,7 @@ class Discrepancy extends Model
     }
     public function activityLogs(): MorphMany
     {
-        return $this->morphMany(ActivityLog::class, 'subject')
-            ->latest('created_at');
+        return $this->morphMany(Activity_log::class, 'subject')->latest('created_at');
     }
 
 

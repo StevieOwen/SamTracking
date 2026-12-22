@@ -33,4 +33,12 @@ class Order_item extends Model
         return $this->hasMany(Shipment_item::class,'order_item_id');
     }
 
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'decimal:3',
+            'unit_price' => 'decimal:2',
+        ];
+    }
+
 }

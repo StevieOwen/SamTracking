@@ -51,8 +51,16 @@ class Shipment extends Model
     }
     public function activityLogs(): MorphMany
     {
-        return $this->morphMany(ActivityLog::class, 'subject')
+        return $this->morphMany(Activity_log::class, 'subject')
             ->latest('created_at');
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'shipment_date' => 'date',
+            'expected_delivery_date' => 'date',
+        ];
     }
 
 }

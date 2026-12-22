@@ -21,18 +21,24 @@ class Order extends Model
                             'currency',
                             'total_amount',
                             'status',
-                            'agent',
+                            'agent_id',
                             'cancelled_by',
                             'cancelled_at',
                             'cancellation_reason',
-                            'created_at',
-                            'updated_at'
-
                         ];
+
+    protected function casts(): array
+    {
+        return [
+            'purchase_date' => 'date',
+            'total_amount' => 'decimal:2',
+            'cancelled_at' => 'datetime',
+        ];
+    }
 
     public function agent():BelongsTo
     {
-        return $this->belongsTo(User::class,'agent','user_id');
+        return $this->belongsTo(User::class,'agent_id','user_id');
     }
     
     public function orderItems():HasMany
@@ -40,7 +46,7 @@ class Order extends Model
         return $this->hasMany(Order_item::class,'order_id');
     }
 
-    public function shipment():HasMany
+    public function shipments():HasMany
     {
         return $this->hasMany(Shipment::class,'order_id');
     }
@@ -50,7 +56,7 @@ class Order extends Model
     }
     public function activityLogs(): MorphMany
     {
-        return $this->morphMany(ActivityLog::class, 'subject')
+        return $this->morphMany(Activity_log::class, 'subject')
             ->latest('created_at');
     }
 }

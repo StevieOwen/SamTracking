@@ -42,7 +42,15 @@ class Receipt_confirmation extends Model
     }
     public function activityLogs(): MorphMany
     {
-        return $this->morphMany(ActivityLog::class, 'subject')
+        return $this->morphMany(Activity_log::class, 'subject')
             ->latest('created_at');
     }
+
+    protected function casts(): array
+    {
+        return [
+            'confirmed_at' => 'datetime',
+        ];
+    }
+    
 }

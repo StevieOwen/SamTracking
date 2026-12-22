@@ -205,6 +205,7 @@
                 @endif
 
             {{-- AGENT NAVIGATION --}}
+            
             @elseif(auth()->user()->role === 'agent')
 
                 @if(Route::has('agent.dashboard'))
@@ -222,25 +223,71 @@
                     </a>
                 @endif
 
-                @if(Route::has('agent.orders'))
-                    <a href="{{ route('agent.orders') }}"
-                       @click="sidebarOpen = false"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                              text-white/65 hover:bg-white/10 hover:text-white">
+                @if(Route::has('agent.orders.index'))
+                    <a
+                        href="{{ route('agent.orders.index') }}"
+                        @click="sidebarOpen = false"
+                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
+                        transition
+                        {{ request()->routeIs(
+                            'agent.orders.index',
+                            'agent.orders.show',
+                            'agent.orders.update',
+                            'agent.orders.cancel'
+                        )
+                            ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                            : 'text-white/65 hover:bg-white/10 hover:text-white' }}
+                    >
                         <span class="w-5 text-center">▤</span>
                         My orders
                     </a>
                 @endif
 
-                @if(Route::has('agent.orders.create'))
-                    <a href="{{ route('agent.orders.create') }}"
-                       @click="sidebarOpen = false"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                              text-white/65 hover:bg-white/10 hover:text-white">
+                @if(Route::has('agent.orders.index'))
+                    <a
+                        href="{{ route('agent.orders.create') }}"
+                        @click="sidebarOpen = false"
+                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
+                        transition
+                        {{ request()->routeIs('agent.orders.create')
+                            ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                            : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
+                    >
                         <span class="w-5 text-center">+</span>
                         Register order
                     </a>
                 @endif
+
+                @if(Route::has('agent.shipments.index'))
+                    <a
+                        href="{{ route('agent.shipments.index') }}"
+                        @click="sidebarOpen = false"
+                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
+                        transition
+                        {{ request()->routeIs('agent.shipments.*')
+                            ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                            : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
+                    >
+                        <span class="w-5 text-center">▣</span>
+                        My shipments
+                    </a>
+                @endif
+
+                @if(Route::has('agent.discrepancies.index'))
+                    <a
+                        href="{{ route('agent.discrepancies.index') }}"
+                        @click="sidebarOpen = false"
+                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
+                        transition
+                        {{ request()->routeIs('agent.discrepancies.*')
+                            ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                            : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
+                    >
+                        <span class="w-5 text-center">!</span>
+                        My discrepancies
+                    </a>
+                @endif
+
 
             {{-- RECEIVER NAVIGATION --}}
             @elseif(auth()->user()->role === 'receiver')

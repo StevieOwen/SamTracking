@@ -5,6 +5,12 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PasswordSetupController;
 use App\Http\Controllers\UserSettingsController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ShipmentController;
+use App\Http\Controllers\DiscrepancyController;
+use App\Http\Controllers\ReceiptConfirmationController;
+use App\Http\Controllers\AgentController;
+
 
 Route::get('/', function () {
     return view('welcome');
@@ -45,6 +51,8 @@ Route::controller(PasswordSetupController::class)->group(function(){
 
 Route::middleware(['auth'])->group(function () {
 
+    //personnal shared settings
+
     Route::controller(UserSettingsController::class)->group(function () {
         Route::get('/settings', 'index')->name('settings.index');
 
@@ -53,5 +61,86 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/settings/password', 'updatePassword')->name('settings.password.update');
 
         Route::put('/settings/preferences', 'updatePreferences')->name('settings.preferences.update');
+    });
+
+    // AGENT
+    Route::middleware(['role:agent'])->group(function () {
+        Route::controller(AgentController::class)->group(function () {
+            Route::get('agent/dashboard','dashboard')->name('agent.dashboard');
+        });
+
+        // Orders
+        Route::controller(OrderController::class)->group(function () {
+            Route::get('/orders', 'index')->name('agent.orders.index');
+            Route::get('/orders/create', 'create')->name('agent.orders.create');
+            Route::post('/orders', 'store')->name('agent.orders.store');
+            Route::get('/orders/{order}', 'show')->name('agent.orders.show');
+            Route::put('/orders/{order}', 'update')->name('agent.orders.update');
+            Route::patch('/orders/{order}/cancel', 'cancel')->name('agent.orders.cancel');
+        });
+
+        // Shipments
+        Route::controller(ShipmentController::class)->group(function () {
+            Route::get('/shipments', 'index')->name('agent.shipments.index');
+            Route::post('/shipments', 'store')->name('agent.shipments.store');
+            Route::get('/shipments/{shipment}', 'show')->name('agent.shipments.show');
+        });
+
+        // Discrepancies assigned to the agent
+        Route::controller(DiscrepancyController::class)->group(function () {
+            Route::get('/discrepancies', 'agentIndex')
+                ->name('agent.discrepancies.index');
+
+            Route::get('/discrepancies/{discrepancy}', 'show')
+                ->name('agent.discrepancies.show');
+
+            Route::post('/discrepancies/{discrepancy}/respond', 'respond')
+                ->name('agent.discrepancies.respond');
+        });
+    });
+
+    // FRANCE RECEIVER
+    Route::middleware(['role:receiver'])->group(function () {
+
+        Route::controller(ReceiptConfirmationController::class)->group(function () {
+            Route::get('/receptions', 'franceIndex')
+                ->name('receiver.receptions.index');
+
+            Route::post('/shipments/{shipment}/france-reception', 'confirmFrance')
+                ->name('receiver.receptions.confirm');
+        });
+
+        Route::controller(DiscrepancyController::class)->group(function () {
+            Route::post('/shipments/{shipment}/discrepancies', 'store')
+                ->name('receiver.discrepancies.store');
+        });
+    });
+
+    // MANAGER
+    Route::middleware(['role:manager'])->group(function () {
+
+        Route::controller(ShipmentController::class)->group(function () {
+            Route::get('/manager/shipments', 'managerIndex')
+                ->name('manager.shipments.index');
+        });
+
+        Route::controller(ReceiptConfirmationController::class)->group(function () {
+            Route::post('/shipments/{shipment}/cameroon-reception', 'confirmCameroon')
+                ->name('manager.receptions.confirm');
+        });
+
+        Route::controller(DiscrepancyController::class)->group(function () {
+            Route::get('/manager/discrepancies', 'managerIndex')
+                ->name('manager.discrepancies.index');
+
+            Route::post('/discrepancies/{discrepancy}/assign', 'assign')
+                ->name('manager.discrepancies.assign');
+
+            Route::post('/discrepancies/{discrepancy}/resolve', 'resolve')
+                ->name('manager.discrepancies.resolve');
+
+            Route::post('/discrepancies/{discrepancy}/close', 'close')
+                ->name('manager.discrepancies.close');
+        });
     });
 });
