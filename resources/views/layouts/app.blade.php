@@ -174,7 +174,7 @@
                     </a>
                 @endif
 
-                @if(Route::has('manager.orders'))
+                <!-- @if(Route::has('manager.orders'))
                     <a href="{{ route('manager.orders') }}"
                        @click="sidebarOpen = false"
                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
@@ -182,23 +182,23 @@
                         <span class="w-5 text-center">▤</span>
                         Orders
                     </a>
-                @endif
+                @endif -->
 
-                @if(Route::has('manager.shipments'))
-                    <a href="{{ route('manager.shipments') }}"
-                       @click="sidebarOpen = false"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                              text-white/65 hover:bg-white/10 hover:text-white">
+                @if(Route::has('manager.shipments.index'))
+                    <a href="{{ route('manager.shipments.index') }}"
+                    @click="sidebarOpen = false"
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
+                            text-white/65 hover:bg-white/10 hover:text-white">
                         <span class="w-5 text-center">▣</span>
                         Shipments
                     </a>
                 @endif
 
-                @if(Route::has('manager.discrepancies'))
-                    <a href="{{ route('manager.discrepancies') }}"
-                       @click="sidebarOpen = false"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                              text-white/65 hover:bg-white/10 hover:text-white">
+                @if(Route::has('manager.discrepancies.index'))
+                    <a href="{{ route('manager.discrepancies.index') }}"
+                    @click="sidebarOpen = false"
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
+                            text-white/65 hover:bg-white/10 hover:text-white">
                         <span class="w-5 text-center">!</span>
                         Discrepancies
                     </a>
@@ -292,40 +292,25 @@
             {{-- RECEIVER NAVIGATION --}}
             @elseif(auth()->user()->role === 'receiver')
 
-                @if(Route::has('receiver.dashboard'))
-                    <a
-                        href="{{ route('receiver.dashboard') }}"
-                        @click="sidebarOpen = false"
-                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                        transition
-                        {{ request()->routeIs('receiver.dashboard')
-                            ? 'bg-white/15 text-white border-l-4 border-sam-accent'
-                            : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
-                    >
-                        <span class="w-5 text-center">⌂</span>
-                        Dashboard
-                    </a>
-                @endif
+                <a href="{{ route('receiver.dashboard') }}"
+                @click="sidebarOpen = false"
+                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition
+                {{ request()->routeIs('receiver.dashboard')
+                        ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                        : 'text-white/65 hover:bg-white/10 hover:text-white' }}">
+                    <span class="w-5 text-center">⌂</span>
+                    Dashboard
+                </a>
 
-                @if(Route::has('receiver.packages'))
-                    <a href="{{ route('receiver.packages') }}"
-                       @click="sidebarOpen = false"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                              text-white/65 hover:bg-white/10 hover:text-white">
-                        <span class="w-5 text-center">▣</span>
-                        Incoming packages
-                    </a>
-                @endif
-
-                @if(Route::has('receiver.receptions'))
-                    <a href="{{ route('receiver.receptions') }}"
-                       @click="sidebarOpen = false"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                              text-white/65 hover:bg-white/10 hover:text-white">
-                        <span class="w-5 text-center">✓</span>
-                        Reception records
-                    </a>
-                @endif
+                <a href="{{ route('receiver.receptions.index') }}"
+                @click="sidebarOpen = false"
+                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition
+                {{ request()->routeIs('receiver.receptions.*')
+                        ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                        : 'text-white/65 hover:bg-white/10 hover:text-white' }}">
+                    <span class="w-5 text-center">✓</span>
+                    Reception records
+                </a>
 
             @endif
 

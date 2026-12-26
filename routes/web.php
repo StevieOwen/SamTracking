@@ -8,8 +8,10 @@ use App\Http\Controllers\UserSettingsController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ShipmentController;
 use App\Http\Controllers\DiscrepancyController;
+use App\Http\Controllers\ReceiverController;
 use App\Http\Controllers\ReceiptConfirmationController;
 use App\Http\Controllers\AgentController;
+use App\Http\Controllers\ManagerController;
 
 
 Route::get('/', function () {
@@ -101,6 +103,9 @@ Route::middleware(['auth'])->group(function () {
 
     // FRANCE RECEIVER
     Route::middleware(['role:receiver'])->group(function () {
+        Route::controller(ReceiverController::class)->group(function () {
+            Route::get('receiver/dashboard','dashboard')->name('receiver.dashboard');
+        });
 
         Route::controller(ReceiptConfirmationController::class)->group(function () {
             Route::get('/receptions', 'franceIndex')
@@ -118,6 +123,9 @@ Route::middleware(['auth'])->group(function () {
 
     // MANAGER
     Route::middleware(['role:manager'])->group(function () {
+        Route::controller(ManagerController::class)->group(function () {
+            Route::get('manager/dashboard','dashboard')->name('manager.dashboard');
+        });
 
         Route::controller(ShipmentController::class)->group(function () {
             Route::get('/manager/shipments', 'managerIndex')
