@@ -66,6 +66,7 @@ Route::controller(PasswordSetupController::class)->group(function(){
 Route::middleware(['auth'])->group(function () {
 
     Route::controller(NotificationController::class)->group(function () {
+       Route::get('/notifications', 'index')->name('notifications.index');
         Route::post('/notifications/{notification}/read', 'markAsRead')
             ->name('notifications.read');
         Route::post('/notifications/read-all', 'markAllAsRead')

@@ -340,6 +340,47 @@
                     My Settings
                 </a>
             @endif
+            {{-- Notifications --}}
+            <a
+                href="{{ route('notifications.index') }}"
+                @click="sidebarOpen = false"
+                class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
+                transition
+                {{ request()->routeIs('notifications.*')
+                    ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                    : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
+            >
+                <span class="w-5 text-center">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-5 w-5"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 00-5-5.9V4a1 1 0 00-2 0v1.1A6 6 0 006 11v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 01-6 0"
+                        />
+                    </svg>
+                </span>
+
+                <span class="flex-1">Notifications</span>
+
+                @php
+                    $sidebarUnreadCount = auth()->user()
+                        ->unreadNotifications()
+                        ->count();
+                @endphp
+
+                @if($sidebarUnreadCount > 0)
+                    <span class="rounded-full bg-red-500 px-2 py-0.5 text-xs font-semibold text-white">
+                        {{ $sidebarUnreadCount > 99 ? '99+' : $sidebarUnreadCount }}
+                    </span>
+                @endif
+            </a>
 
         </nav>
 

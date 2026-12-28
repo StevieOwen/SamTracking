@@ -7,6 +7,21 @@ use Illuminate\Http\Request;
 
 class NotificationController extends Controller
 {
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $notifications = $user->notifications()
+            ->latest()
+            ->paginate(15);
+
+        $unreadCount = $user->unreadNotifications()->count();
+
+        return view('notifications.index', compact(
+            'notifications',
+            'unreadCount'
+        ));
+    }
     public function markAsRead(
         Request $request,
         string $notification
