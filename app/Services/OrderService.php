@@ -13,6 +13,11 @@ use Throwable;
 
 class OrderService
 {
+    public function __construct(
+        protected WorkflowNotificationService $notifications
+    ) {
+    }
+
     /**
      * Register an order and its items.
      */
@@ -32,21 +37,14 @@ class OrderService
             ) {
                 $order = Order::create([
                     'order_number' => $this->generateOrderNumber(),
-
                     'vendor_name' => $data['vendor_name'],
-
                     'vendor_order_reference' =>
                         $data['vendor_order_reference'] ?? null,
-
                     'purchase_date' => $data['purchase_date'],
-
                     'currency' => strtoupper($data['currency']),
-
                     'total_amount' =>
                         $this->calculateTotal($data['items']),
-
                     'status' => 'active',
-
                     'agent_id' => $agent->user_id,
                 ]);
 
@@ -54,19 +52,12 @@ class OrderService
                 foreach ($data['items'] as $item) {
                     $order->orderItems()->create([
                         'item_name' => $item['item_name'],
-
-                        'description' =>
-                            $item['description'] ?? null,
-
+                        'description' => $item['description'] ?? null,
                         'sku' => $item['sku'] ?? null,
-
                         'quantity' => $item['quantity'],
-
                         'unit_of_measure' =>
                             $item['unit_of_measure'] ?? null,
-
-                        'unit_price' =>
-                            $item['unit_price'] ?? null,
+                        'unit_price' => $item['unit_price'] ?? null,
                     ]);
                 }
 
@@ -94,12 +85,9 @@ class OrderService
                 // Record audit activity.
                 $order->activityLogs()->create([
                     'user_id' => $agent->user_id,
-
                     'action' => 'order.created',
-
                     'description' =>
                         'Agent registered a purchased order.',
-
                     'properties' => [
                         'order_number' => $order->order_number,
                         'vendor_name' => $order->vendor_name,
@@ -107,9 +95,21 @@ class OrderService
                         'total_amount' => $order->total_amount,
                         'currency' => $order->currency,
                     ],
-
                     'created_at' => now(),
                 ]);
+
+                // Notify active receivers and managers after commit.
+                $this->notifications->notifyRoles(
+                    ['receiver', 'manager'],
+                    'new_orders',
+                    'New order registered',
+                    "Order {$order->order_number} was registered by {$agent->name}.",
+                    [
+                        'receiver' => route('receiver.dashboard'),
+                        'manager' => route('manager.dashboard'),
+                    ],
+                    $agent->user_id
+                );
 
                 return $order->load([
                     'agent',
@@ -118,7 +118,6 @@ class OrderService
                 ]);
             });
         } catch (Throwable $exception) {
-
             // Remove uploaded R2 files if the DB transaction fails.
             foreach ($uploadedPaths as $path) {
                 try {
@@ -169,18 +168,13 @@ class OrderService
 
             $order->activityLogs()->create([
                 'user_id' => $agent->user_id,
-
                 'action' => 'order.updated',
-
                 'description' =>
                     'Agent updated order information.',
-
                 'properties' => [
                     'before' => $before,
-
                     'after' => $order->only(array_keys($before)),
                 ],
-
                 'created_at' => now(),
             ]);
 
@@ -223,28 +217,34 @@ class OrderService
 
             $order->update([
                 'status' => 'cancelled',
-
                 'cancelled_by' => $agent->user_id,
-
                 'cancelled_at' => now(),
-
                 'cancellation_reason' => $reason,
             ]);
 
             $order->activityLogs()->create([
                 'user_id' => $agent->user_id,
-
                 'action' => 'order.cancelled',
-
                 'description' => 'Agent cancelled an order.',
-
                 'properties' => [
                     'order_number' => $order->order_number,
                     'reason' => $reason,
                 ],
-
                 'created_at' => now(),
             ]);
+
+            // Notify active receivers and managers after commit.
+            $this->notifications->notifyRoles(
+                ['receiver', 'manager'],
+                'new_orders',
+                'Order cancelled',
+                "Order {$order->order_number} was cancelled by {$agent->name}.",
+                [
+                    'receiver' => route('receiver.dashboard'),
+                    'manager' => route('manager.dashboard'),
+                ],
+                $agent->user_id
+            );
 
             return $order->fresh();
         });
@@ -260,7 +260,6 @@ class OrderService
                 . now()->format('Ymd')
                 . '-'
                 . strtoupper(Str::random(8));
-
         } while (
             Order::where('order_number', $number)->exists()
         );
@@ -350,22 +349,14 @@ class OrderService
 
         $order->attachments()->create([
             'uploaded_by' => $agent->user_id,
-
             'category' => $storedCategory,
-
             'original_filename' =>
                 $file->getClientOriginalName(),
-
             'disk' => 's3',
-
             'file_path' => $path,
-
             'mime_type' => $file->getMimeType(),
-
             'file_size' => $file->getSize(),
-
             'uploaded_at' => now(),
-
             'retention_until' => now()->addYear(),
         ]);
     }

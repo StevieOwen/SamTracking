@@ -2,92 +2,114 @@
 
 namespace App\Services;
 
-use App\Models\User;
+use App\Models\Activity_log;
 use App\Models\Order;
 use App\Models\Shipment;
 use App\Models\Shipment_item;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ShipmentService
 {
-    public function createShipment(User $agent, array $data): Shipment
-    {
-        return DB::transaction(function () use ($agent, $data) {
+    public function __construct(
+        protected WorkflowNotificationService $notifications
+    ) {
+    }
 
-            // Lock the order to prevent simultaneous over-shipping.
+    /**
+     * Register shipment information for an agent's order.
+     */
+    public function createShipment(
+        User $agent,
+        array $data
+    ): Shipment {
+        return DB::transaction(function () use ($agent, $data) {
+            // Lock the order to prevent concurrent shipment quantity changes.
             $order = Order::query()
-                ->where('id', $data['order_id'])
                 ->where('agent_id', $agent->user_id)
                 ->lockForUpdate()
-                ->firstOrFail();
+                ->findOrFail($data['order_id']);
 
             if ($order->status !== 'active') {
                 throw ValidationException::withMessages([
-                    'order_id' => 'Shipments cannot be registered for a cancelled order.',
+                    'order_id' =>
+                        'A cancelled order cannot receive shipment information.',
                 ]);
             }
 
-            // Lock the order items while checking available quantities.
             $orderItems = $order->orderItems()
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
 
-            if (empty($data['items'])) {
+            if ($orderItems->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'items' => 'Select at least one item for this shipment.',
+                    'items' => 'This order has no items to ship.',
                 ]);
             }
 
-            $selectedIds = array_column($data['items'], 'order_item_id');
+            $submittedIds = collect($data['items'])
+                ->pluck('order_item_id')
+                ->map(fn ($id) => (string) $id);
 
-            if (count($selectedIds) !== count(array_unique($selectedIds))) {
+            if ($submittedIds->duplicates()->isNotEmpty()) {
                 throw ValidationException::withMessages([
-                    'items' => 'An order item cannot appear more than once in a shipment.',
+                    'items' => 'An order item cannot be repeated in the same shipment.',
                 ]);
             }
 
-            $shipmentItems = [];
-
-            foreach ($data['items'] as $itemData) {
-                $orderItem = $orderItems->get($itemData['order_item_id']);
+            // Validate each requested item and its remaining quantity.
+            foreach ($data['items'] as $index => $itemData) {
+                $orderItem = $orderItems->get(
+                    $itemData['order_item_id']
+                );
 
                 if (!$orderItem) {
                     throw ValidationException::withMessages([
-                        'items' => 'One or more selected items do not belong to this order.',
+                        "items.{$index}.order_item_id" =>
+                            'The selected item does not belong to this order.',
                     ]);
                 }
 
-                $requested = $this->toMilliUnits($itemData['quantity']);
-                $ordered = $this->toMilliUnits($orderItem->quantity);
+                $orderedMilliUnits = $this->toMilliUnits(
+                    $orderItem->quantity
+                );
 
-                // Sum quantities already allocated to previous shipments.
-                $alreadyShipped = $orderItem->shipmentItems()->sum('quantity');
+                $alreadyShippedMilliUnits = $this->toMilliUnits(
+                    $orderItem->shipmentItems()->sum('quantity')
+                );
 
-                $alreadyShipped = $this->toMilliUnits($alreadyShipped);
+                $requestedMilliUnits = $this->toMilliUnits(
+                    $itemData['quantity']
+                );
 
-                $remaining = $ordered - $alreadyShipped;
+                $remainingMilliUnits =
+                    $orderedMilliUnits - $alreadyShippedMilliUnits;
 
-                if ($requested <= 0 || $requested > $remaining) {
+                if ($requestedMilliUnits <= 0) {
                     throw ValidationException::withMessages([
-                        'items' => "The shipment quantity for {$orderItem->item_name} exceeds the remaining available quantity.",
+                        "items.{$index}.quantity" =>
+                            'Shipment quantity must be greater than zero.',
                     ]);
                 }
 
-                $shipmentItems[] = [
-                    'order_item_id' => $orderItem->id,
-                    'quantity' => $itemData['quantity'],
-                ];
+                if ($requestedMilliUnits > $remainingMilliUnits) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.quantity" =>
+                            "The requested quantity exceeds the remaining quantity for {$orderItem->item_name}.",
+                    ]);
+                }
             }
 
-            // Tracking information is optional at registration.
             $shipment = Shipment::create([
                 'order_id' => $order->id,
                 'carrier' => $data['carrier'],
-                'tracking_number' => $data['tracking_number'] ?? null,
+                'tracking_number' =>
+                    $data['tracking_number'] ?? null,
                 'shipment_date' => $data['shipment_date'],
-                'expected_delivery_date' => $data['expected_delivery_date'] ?? null,
+                'expected_delivery_date' =>
+                    $data['expected_delivery_date'] ?? null,
                 'tracking_url' => $data['tracking_url'] ?? null,
                 'carrier_status' => $data['carrier_status'] ?? null,
                 'status' => !empty($data['tracking_number'])
@@ -95,28 +117,45 @@ class ShipmentService
                     : 'awaiting_shipment_info',
             ]);
 
-            foreach ($shipmentItems as $item) {
+            // Create the shipment-item records.
+            foreach ($data['items'] as $itemData) {
                 Shipment_item::create([
                     'shipment_id' => $shipment->id,
-                    'order_item_id' => $item['order_item_id'],
-                    'quantity' => $item['quantity'],
+                    'order_item_id' => $itemData['order_item_id'],
+                    'quantity' => $itemData['quantity'],
                 ]);
             }
 
-            // Record the shipment registration in the audit log.
-            \App\Models\Activity_log::create([
+            // Record audit activity.
+            Activity_log::create([
                 'user_id' => $agent->user_id,
-                'subject_id' => (string) $shipment->getKey(),
+                'subject_id' => (string) $shipment->id,
                 'subject_type' => Shipment::class,
-                'action' => 'shipment_registered',
-                'description' => "Shipment registered for order {$order->order_number}.",
+                'action' => 'shipment.created',
+                'description' =>
+                    'Agent registered shipment information.',
                 'properties' => [
                     'order_id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'carrier' => $shipment->carrier,
                     'tracking_number' => $shipment->tracking_number,
-                    'items_count' => count($shipmentItems),
+                    'items_count' => count($data['items']),
                 ],
                 'created_at' => now(),
             ]);
+
+            // Notify active receivers and managers after commit.
+            $this->notifications->notifyRoles(
+                ['receiver', 'manager'],
+                'shipments',
+                'New shipment registered',
+                "A new shipment for order {$order->order_number} was registered by {$agent->name}.",
+                [
+                    'receiver' => route('receiver.dashboard'),
+                    'manager' => route('manager.dashboard'),
+                ],
+                $agent->user_id
+            );
 
             return $shipment->load([
                 'order',
@@ -127,26 +166,11 @@ class ShipmentService
     }
 
     /**
-     * Convert a decimal quantity into integer thousandths
-     * to avoid floating-point comparison errors.
+     * Convert a quantity to integer thousandths to avoid
+     * floating-point comparison errors.
      */
-    private function toMilliUnits($value): int
+    private function toMilliUnits(mixed $quantity): int
     {
-        $value = (string) $value;
-
-        if (!preg_match('/^\d+(?:\.\d{1,3})?$/', $value)) {
-            throw ValidationException::withMessages([
-                'items' => 'A shipment quantity has an invalid format.',
-            ]);
-        }
-
-        [$whole, $fraction] = array_pad(
-            explode('.', $value, 2),
-            2,
-            ''
-        );
-
-        return ((int) $whole * 1000)
-            + (int) str_pad($fraction, 3, '0');
+        return (int) round((float) $quantity * 1000);
     }
 }

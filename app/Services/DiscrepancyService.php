@@ -13,6 +13,11 @@ use Illuminate\Validation\ValidationException;
 
 class DiscrepancyService
 {
+    public function __construct(
+        protected WorkflowNotificationService $notifications
+    ) {
+    }
+
     /**
      * France receiver reports a discrepancy against a shipment.
      */
@@ -27,7 +32,11 @@ class DiscrepancyService
             );
         }
 
-        return DB::transaction(function () use ($shipment, $receiver, $data) {
+        return DB::transaction(function () use (
+            $shipment,
+            $receiver,
+            $data
+        ) {
             $shipment = Shipment::query()
                 ->with('order')
                 ->lockForUpdate()
@@ -35,7 +44,8 @@ class DiscrepancyService
 
             if ($shipment->status === 'received_in_cameroon') {
                 throw ValidationException::withMessages([
-                    'shipment' => 'A discrepancy cannot be reported after final Cameroon reception.',
+                    'shipment' =>
+                        'A discrepancy cannot be reported after final Cameroon reception.',
                 ]);
             }
 
@@ -61,9 +71,24 @@ class DiscrepancyService
                     'discrepancy_id' => $discrepancy->id,
                     'assigned_to' => $agentId,
                     'assigned_by' => $receiver->user_id,
-                    'reason' => 'Automatically assigned to the agent responsible for the order.',
+                    'reason' =>
+                        'Automatically assigned to the agent responsible for the order.',
                     'assigned_at' => now(),
                 ]);
+
+                $assignedAgent = User::query()
+                    ->where('user_id', $agentId)
+                    ->first();
+
+                if ($assignedAgent) {
+                    $this->notifications->notifyUser(
+                        $assignedAgent,
+                        'discrepancies',
+                        'New discrepancy assigned',
+                        "A discrepancy was reported for shipment #{$shipment->id}. Please review it.",
+                        route('agent.discrepancies.index')
+                    );
+                }
             }
 
             $this->log(
@@ -76,6 +101,15 @@ class DiscrepancyService
                     'stage' => 'france',
                     'assigned_to' => $agentId,
                 ]
+            );
+
+            $this->notifications->notifyRoles(
+                ['manager'],
+                'discrepancies',
+                'New discrepancy reported',
+                "A new discrepancy was reported for shipment #{$shipment->id}.",
+                route('manager.discrepancies.index'),
+                $receiver->user_id
             );
 
             return $discrepancy->load([
@@ -119,9 +153,14 @@ class DiscrepancyService
                 );
             }
 
-            if (!in_array($discrepancy->status, ['open', 'investigating'], true)) {
+            if (!in_array(
+                $discrepancy->status,
+                ['open', 'investigating'],
+                true
+            )) {
                 throw ValidationException::withMessages([
-                    'response' => 'This discrepancy is no longer accepting responses.',
+                    'response' =>
+                        'This discrepancy is no longer accepting responses.',
                 ]);
             }
 
@@ -137,6 +176,15 @@ class DiscrepancyService
                 [
                     'response' => $response,
                 ]
+            );
+
+            $this->notifications->notifyRoles(
+                ['manager'],
+                'discrepancies',
+                'Agent responded to discrepancy',
+                "The assigned agent responded to discrepancy #{$discrepancy->id}.",
+                route('manager.discrepancies.index'),
+                $agent->user_id
             );
 
             return $discrepancy->load([
@@ -163,8 +211,8 @@ class DiscrepancyService
         }
 
         if (
-            $targetAgent->role !== 'agent' ||
-            !$targetAgent->is_active
+            $targetAgent->role !== 'agent'
+            || !$targetAgent->is_active
         ) {
             throw ValidationException::withMessages([
                 'assigned_to' => 'Select an active agent.',
@@ -181,9 +229,14 @@ class DiscrepancyService
                 ->lockForUpdate()
                 ->findOrFail($discrepancy->id);
 
-            if (in_array($discrepancy->status, ['resolved', 'closed'], true)) {
+            if (in_array(
+                $discrepancy->status,
+                ['resolved', 'closed'],
+                true
+            )) {
                 throw ValidationException::withMessages([
-                    'assigned_to' => 'A resolved or closed discrepancy cannot be reassigned.',
+                    'assigned_to' =>
+                        'A resolved or closed discrepancy cannot be reassigned.',
                 ]);
             }
 
@@ -212,6 +265,14 @@ class DiscrepancyService
                     'new_assignee' => $targetAgent->user_id,
                     'reason' => $reason,
                 ]
+            );
+
+            $this->notifications->notifyUser(
+                $targetAgent,
+                'discrepancies',
+                'Discrepancy assigned to you',
+                "You have been assigned discrepancy #{$discrepancy->id}. Reason: {$reason}",
+                route('agent.discrepancies.index')
             );
 
             return $discrepancy->load([
@@ -246,9 +307,14 @@ class DiscrepancyService
                 ->lockForUpdate()
                 ->findOrFail($discrepancy->id);
 
-            if (!in_array($discrepancy->status, ['open', 'investigating'], true)) {
+            if (!in_array(
+                $discrepancy->status,
+                ['open', 'investigating'],
+                true
+            )) {
                 throw ValidationException::withMessages([
-                    'resolution' => 'Only open or investigating discrepancies can be resolved.',
+                    'resolution' =>
+                        'Only open or investigating discrepancies can be resolved.',
                 ]);
             }
 
@@ -268,6 +334,22 @@ class DiscrepancyService
                     'resolution' => $resolution,
                 ]
             );
+
+            if ($discrepancy->assigned_to) {
+                $assignedAgent = User::query()
+                    ->where('user_id', $discrepancy->assigned_to)
+                    ->first();
+
+                if ($assignedAgent) {
+                    $this->notifications->notifyUser(
+                        $assignedAgent,
+                        'discrepancies',
+                        'Discrepancy resolved',
+                        "Discrepancy #{$discrepancy->id} has been resolved by the manager.",
+                        route('agent.discrepancies.index')
+                    );
+                }
+            }
 
             return $discrepancy->load([
                 'shipment.order',
@@ -304,20 +386,24 @@ class DiscrepancyService
 
             if ($discrepancy->status === 'closed') {
                 throw ValidationException::withMessages([
-                    'reason' => 'This discrepancy is already closed.',
+                    'reason' =>
+                        'This discrepancy is already closed.',
                 ]);
             }
 
             // Preserve an existing resolution when closing an already
             // resolved discrepancy. Otherwise record the manager's reason.
             $finalResolution = $discrepancy->resolution
-                ? $discrepancy->resolution . "\n\nClosure note: " . $reason
+                ? $discrepancy->resolution
+                    . "\n\nClosure note: "
+                    . $reason
                 : $reason;
 
             $discrepancy->update([
                 'resolution' => $finalResolution,
                 'status' => 'closed',
-                'resolved_at' => $discrepancy->resolved_at ?? now(),
+                'resolved_at' =>
+                    $discrepancy->resolved_at ?? now(),
                 'closed_by' => $manager->user_id,
             ]);
 
@@ -330,6 +416,22 @@ class DiscrepancyService
                     'closure_reason' => $reason,
                 ]
             );
+
+            if ($discrepancy->assigned_to) {
+                $assignedAgent = User::query()
+                    ->where('user_id', $discrepancy->assigned_to)
+                    ->first();
+
+                if ($assignedAgent) {
+                    $this->notifications->notifyUser(
+                        $assignedAgent,
+                        'discrepancies',
+                        'Discrepancy closed',
+                        "Discrepancy #{$discrepancy->id} has been closed by the manager.",
+                        route('agent.discrepancies.index')
+                    );
+                }
+            }
 
             return $discrepancy->load([
                 'shipment.order',
