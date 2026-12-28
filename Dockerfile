@@ -1,4 +1,3 @@
-
 # --------------------------------------------------
 # Stage 1: Build frontend assets
 # --------------------------------------------------
@@ -17,7 +16,6 @@ COPY . .
 RUN npm rebuild lightningcss
 
 RUN npm run build
-
 
 
 # --------------------------------------------------
@@ -62,6 +60,17 @@ RUN composer install \
 
 # Copy application source
 COPY . .
+
+# --------------------------------------------------
+# Verify PWA icons
+# --------------------------------------------------
+RUN echo "========== PWA ICON CHECK ==========" \
+    && pwd \
+    && ls -lah public/icons/ \
+    && test -f public/icons/icon.svg \
+    && test -f public/icons/icon-192.png \
+    && test -f public/icons/icon-512.png \
+    && echo "========== ALL ICONS FOUND =========="
 
 # Remove stale local Laravel package caches
 RUN rm -f bootstrap/cache/*.php
