@@ -6,7 +6,7 @@ self.addEventListener('install', (event) => {
         caches.open(CACHE_NAME)
             .then((cache) => cache.addAll([
                 OFFLINE_URL,
-                '/icons/icon.svg'
+                '/pwa-icons/icon.svg'
             ]))
             .then(() => self.skipWaiting())
     );
