@@ -174,23 +174,3 @@ Route::middleware(['auth'])->group(function () {
 });
 
 
-Route::get('/__pwa-check', function () {
-    $files = [
-        'icon-192' => public_path('icons/icon-192.png'),
-        'icon-512' => public_path('icons/icon-512.png'),
-        'icon-svg' => public_path('icons/icon.svg'),
-    ];
-
-    $results = [];
-
-    foreach ($files as $name => $path) {
-        $results[$name] = [
-            'path' => $path,
-            'exists' => file_exists($path),
-            'readable' => is_readable($path),
-            'size' => file_exists($path) ? filesize($path) : null,
-        ];
-    }
-
-    return response()->json($results);
-});

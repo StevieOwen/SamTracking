@@ -66,10 +66,10 @@ COPY . .
 # --------------------------------------------------
 RUN echo "========== PWA ICON CHECK ==========" \
     && pwd \
-    && ls -lah public/icons/ \
-    && test -f public/icons/icon.svg \
-    && test -f public/icons/icon-192.png \
-    && test -f public/icons/icon-512.png \
+    && ls -lah public/pwa-icons/ \
+    && test -f public/pwa-icons/icon.svg \
+    && test -f public/pwa-icons/icon-192.png \
+    && test -f public/pwa-icons/icon-512.png \
     && echo "========== ALL ICONS FOUND =========="
 
 # Remove stale local Laravel package caches
