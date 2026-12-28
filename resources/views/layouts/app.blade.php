@@ -410,6 +410,10 @@
 
             <div class="flex items-center gap-3">
 
+                {{-- Notification bell --}}
+                @include('components.topbar-notifications')
+
+                {{-- User name and role --}}
                 <div class="hidden text-right sm:block">
                     <p class="text-sm font-semibold">
                         {{ auth()->user()->name }}
@@ -420,26 +424,24 @@
                     </p>
                 </div>
 
-                <a
-                    href="{{ route('settings.index') }}"
+                {{-- User avatar --}}
+                <div
                     class="flex h-10 w-10 items-center justify-center
-                           rounded-full bg-sam-muted font-semibold
-                           hover:bg-sam-border"
-                    title="My Settings"
-                    aria-label="My Settings"
+                        rounded-full bg-sam-muted font-semibold"
                 >
                     {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                </a>
+                </div>
 
+                {{-- Sign out --}}
                 @if(Route::has('logout'))
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
 
                         <button
                             type="submit"
-                            class="rounded-lg border border-sam-border
-                                   px-3 py-2 text-xs font-medium
-                                   hover:bg-sam-background"
+                            class="hidden rounded-lg border border-sam-border
+                                px-3 py-2 text-xs font-medium
+                                hover:bg-sam-background sm:block"
                         >
                             Sign out
                         </button>
