@@ -99,16 +99,99 @@ class ShipmentController extends Controller
      *
      * Retained because the existing manager route uses this method.
      */
-    public function managerIndex()
+    
+    public function managerIndex(Request $request)
     {
-        $shipments = Shipment::query()
+        $search = trim((string) $request->query('search', ''));
+        $status = $request->query('status');
+
+        $allowedStatuses = [
+            'awaiting_shipment_info',
+            'in_transit',
+            'awaiting_france_confirmation',
+            'received_in_france',
+            'awaiting_cameroon_reception',
+            'received_in_cameroon',
+        ];
+
+        // Company-wide shipment query.
+        $shipmentQuery = Shipment::query()
             ->with([
                 'order.agent',
                 'shipmentItems.orderItem',
             ])
-            ->latest()
-            ->paginate(15);
+            ->withCount([
+                'discrepancies as open_discrepancies_count' => function ($query) {
+                    $query->whereIn('status', ['open', 'investigating']);
+                },
+                'receipts as france_confirmations_count' => function ($query) {
+                    $query->where('stage', 'france');
+                },
+                'receipts as cameroon_confirmations_count' => function ($query) {
+                    $query->where('stage', 'cameroon');
+                },
+            ]);
 
-        return view('manager.shipments.index', compact('shipments'));
+        // Search tracking number, order number, vendor or agent.
+        if ($search !== '') {
+            $shipmentQuery->where(function ($query) use ($search) {
+                $term = '%' . $search . '%';
+
+                $query->where('tracking_number', 'ilike', $term)
+                    ->orWhereHas('order', function ($orderQuery) use ($term) {
+                        $orderQuery->where('order_number', 'ilike', $term)
+                            ->orWhere('vendor_name', 'ilike', $term)
+                            ->orWhereHas('agent', function ($agentQuery) use ($term) {
+                                $agentQuery->where('name', 'ilike', $term)
+                                    ->orWhere('email', 'ilike', $term);
+                            });
+                    });
+            });
+        }
+
+        // Apply status filter only when it is a valid shipment status.
+        if (in_array($status, $allowedStatuses, true)) {
+            $shipmentQuery->where('status', $status);
+        } else {
+            $status = '';
+        }
+
+        $shipments = $shipmentQuery
+            ->latest('shipment_date')
+            ->latest('id')
+            ->paginate(15)
+            ->withQueryString();
+
+        // Dashboard-style summary counts.
+        $totalShipments = Shipment::count();
+
+        $inTransitCount = Shipment::query()
+            ->whereIn('status', [
+                'in_transit',
+                'awaiting_france_confirmation',
+            ])
+            ->count();
+
+        $awaitingCameroonCount = Shipment::query()
+            ->whereIn('status', [
+                'received_in_france',
+                'awaiting_cameroon_reception',
+            ])
+            ->count();
+
+        $receivedInCameroonCount = Shipment::query()
+            ->where('status', 'received_in_cameroon')
+            ->count();
+
+        return view('manager.shipments.index', compact(
+            'shipments',
+            'search',
+            'status',
+            'totalShipments',
+            'inTransitCount',
+            'awaitingCameroonCount',
+            'receivedInCameroonCount',
+            'allowedStatuses'
+        ));
     }
 }

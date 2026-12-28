@@ -72,6 +72,7 @@
         </div>
 
     </div>
+    @include('components.dashboard-notifications')
 
     {{-- TRACKING NUMBER SEARCH --}}
     <section class="rounded-xl border border-sam-border bg-white p-5 shadow-sm">

@@ -115,23 +115,127 @@ class DiscrepancyController extends Controller
     /**
      * Manager views all discrepancies.
      */
-    public function managerIndex()
+    
+    public function managerIndex(Request $request)
     {
-        $discrepancies = Discrepancy::query()
+        $search = trim((string) $request->query('search', ''));
+        $status = $request->query('status', '');
+        $stage = $request->query('stage', '');
+
+        $allowedStatuses = [
+            'open',
+            'investigating',
+            'resolved',
+            'closed',
+        ];
+
+        $allowedStages = [
+            'france',
+            'cameroon',
+        ];
+
+        $query = Discrepancy::query()
             ->with([
                 'shipment.order.agent',
                 'reporter',
                 'assignee',
                 'resolver',
                 'closer',
-            ])
-            ->latest()
-            ->paginate(20);
+                'assignments.assignee',
+                'assignments.assigner',
+            ]);
 
-        return view(
-            'manager.discrepancies.index',
-            compact('discrepancies')
-        );
+        // Search by discrepancy description/type, order, tracking number or agent.
+        if ($search !== '') {
+            $term = '%' . $search . '%';
+
+            $query->where(function ($builder) use ($term) {
+                $builder->where('description', 'ilike', $term)
+                    ->orWhere('type', 'ilike', $term)
+                    ->orWhereHas('shipment', function ($shipmentQuery) use ($term) {
+                        $shipmentQuery->where('tracking_number', 'ilike', $term)
+                            ->orWhereHas('order', function ($orderQuery) use ($term) {
+                                $orderQuery->where('order_number', 'ilike', $term)
+                                    ->orWhere('vendor_name', 'ilike', $term)
+                                    ->orWhereHas('agent', function ($agentQuery) use ($term) {
+                                        $agentQuery->where('name', 'ilike', $term)
+                                            ->orWhere('email', 'ilike', $term);
+                                    });
+                            });
+                    });
+            });
+        }
+
+        if (in_array($status, $allowedStatuses, true)) {
+            $query->where('status', $status);
+        } else {
+            $status = '';
+        }
+
+        if (in_array($stage, $allowedStages, true)) {
+            $query->where('stage', $stage);
+        } else {
+            $stage = '';
+        }
+
+        $discrepancies = $query
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        // Overall counts, independent of the selected filters.
+        $totalDiscrepancies = Discrepancy::count();
+
+        $openDiscrepancyCount = Discrepancy::query()
+            ->whereIn('status', ['open', 'investigating'])
+            ->count();
+
+        $resolvedDiscrepancyCount = Discrepancy::query()
+            ->where('status', 'resolved')
+            ->count();
+
+        $closedDiscrepancyCount = Discrepancy::query()
+            ->where('status', 'closed')
+            ->count();
+
+        // Only active agents can receive a reassignment.
+        $agents = User::query()
+            ->where('role', 'agent')
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['user_id', 'name', 'email']);
+
+        // Fetch activity logs separately to avoid the polymorphic
+        // VARCHAR subject_id / integer discrepancy ID mismatch.
+        $discrepancyIds = $discrepancies->getCollection()
+            ->pluck('id')
+            ->map(fn ($id) => (string) $id)
+            ->all();
+
+        $activityLogsByDiscrepancy = empty($discrepancyIds)
+            ? collect()
+            : Activity_log::query()
+                ->where('subject_type', Discrepancy::class)
+                ->whereIn('subject_id', $discrepancyIds)
+                ->with('user')
+                ->latest('created_at')
+                ->get()
+                ->groupBy('subject_id');
+
+        return view('manager.discrepancies.index', compact(
+            'discrepancies',
+            'agents',
+            'search',
+            'status',
+            'stage',
+            'allowedStatuses',
+            'allowedStages',
+            'totalDiscrepancies',
+            'openDiscrepancyCount',
+            'resolvedDiscrepancyCount',
+            'closedDiscrepancyCount',
+            'activityLogsByDiscrepancy'
+        ));
     }
 
     /**

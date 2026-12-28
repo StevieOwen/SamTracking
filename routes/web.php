@@ -12,10 +12,22 @@ use App\Http\Controllers\ReceiverController;
 use App\Http\Controllers\ReceiptConfirmationController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\ManagerController;
+use App\Http\Controllers\NotificationController;
 
 
 Route::get('/', function () {
-    return view('welcome');
+    if (auth()->check()) {
+        $user = auth()->user();
+
+        return match ($user->role) {
+            'admin'                           => redirect()->route('admin.dashboard'),
+            'agent'                         => redirect()->route('agent.dashboard'),
+            'receiver'                         => redirect()->route('receiver.dashboard'),
+            
+        };
+    }
+
+    return redirect()->route('login');
 });
 
 
@@ -52,6 +64,13 @@ Route::controller(PasswordSetupController::class)->group(function(){
 });
 
 Route::middleware(['auth'])->group(function () {
+
+    Route::controller(NotificationController::class)->group(function () {
+        Route::post('/notifications/{notification}/read', 'markAsRead')
+            ->name('notifications.read');
+        Route::post('/notifications/read-all', 'markAllAsRead')
+            ->name('notifications.read-all');
+    });
 
     //personnal shared settings
 

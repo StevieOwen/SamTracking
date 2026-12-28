@@ -182,6 +182,7 @@
 
         </div>
     </section>
+    @include('components.dashboard-notifications')
 
     {{-- Quick actions --}}
     <section>

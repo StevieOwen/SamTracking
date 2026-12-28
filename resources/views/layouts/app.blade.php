@@ -157,52 +157,53 @@
                 @endif
 
             {{-- MANAGER NAVIGATION --}}
-            @elseif(auth()->user()->role === 'manager')
+           
+        @elseif(auth()->user()->role === 'manager')
 
-                @if(Route::has('manager.dashboard'))
-                    <a
-                        href="{{ route('manager.dashboard') }}"
-                        @click="sidebarOpen = false"
-                        class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                        transition
-                        {{ request()->routeIs('manager.dashboard')
-                            ? 'bg-white/15 text-white border-l-4 border-sam-accent'
-                            : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
-                    >
-                        <span class="w-5 text-center">⌂</span>
-                        Dashboard
-                    </a>
-                @endif
-
-                <!-- @if(Route::has('manager.orders'))
-                    <a href="{{ route('manager.orders') }}"
-                       @click="sidebarOpen = false"
-                       class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                              text-white/65 hover:bg-white/10 hover:text-white">
-                        <span class="w-5 text-center">▤</span>
-                        Orders
-                    </a>
-                @endif -->
-
-                @if(Route::has('manager.shipments.index'))
-                    <a href="{{ route('manager.shipments.index') }}"
+            {{-- DASHBOARD --}}
+            @if(Route::has('manager.dashboard'))
+                <a
+                    href="{{ route('manager.dashboard') }}"
                     @click="sidebarOpen = false"
-                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                            text-white/65 hover:bg-white/10 hover:text-white">
-                        <span class="w-5 text-center">▣</span>
-                        Shipments
-                    </a>
-                @endif
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition
+                    {{ request()->routeIs('manager.dashboard')
+                        ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                        : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
+                >
+                    <span class="w-5 text-center">⌂</span>
+                    Dashboard
+                </a>
+            @endif
 
-                @if(Route::has('manager.discrepancies.index'))
-                    <a href="{{ route('manager.discrepancies.index') }}"
+            {{-- SHIPMENTS --}}
+            @if(Route::has('manager.shipments.index'))
+                <a
+                    href="{{ route('manager.shipments.index') }}"
                     @click="sidebarOpen = false"
-                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm
-                            text-white/65 hover:bg-white/10 hover:text-white">
-                        <span class="w-5 text-center">!</span>
-                        Discrepancies
-                    </a>
-                @endif
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition
+                    {{ request()->routeIs('manager.shipments.*')
+                        ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                        : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
+                >
+                    <span class="w-5 text-center">▣</span>
+                    Shipments
+                </a>
+            @endif
+
+            {{-- DISCREPANCIES --}}
+            @if(Route::has('manager.discrepancies.index'))
+                <a
+                    href="{{ route('manager.discrepancies.index') }}"
+                    @click="sidebarOpen = false"
+                    class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition
+                    {{ request()->routeIs('manager.discrepancies.*')
+                        ? 'bg-white/15 text-white border-l-4 border-sam-accent'
+                        : 'text-white/65 hover:bg-white/10 hover:text-white' }}"
+                >
+                    <span class="w-5 text-center">!</span>
+                    Discrepancies
+                </a>
+            @endif
 
             {{-- AGENT NAVIGATION --}}
             
@@ -243,7 +244,7 @@
                     </a>
                 @endif
 
-                @if(Route::has('agent.orders.index'))
+                <!-- @if(Route::has('agent.orders.index'))
                     <a
                         href="{{ route('agent.orders.create') }}"
                         @click="sidebarOpen = false"
@@ -256,7 +257,7 @@
                         <span class="w-5 text-center">+</span>
                         Register order
                     </a>
-                @endif
+                @endif -->
 
                 @if(Route::has('agent.shipments.index'))
                     <a

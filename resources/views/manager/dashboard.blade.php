@@ -64,6 +64,7 @@
         </div>
 
     </div>
+    @include('components.dashboard-notifications')
 
     {{-- DISCREPANCY SUMMARY --}}
     <div class="rounded-xl border border-sam-border bg-white p-5 shadow-sm">
