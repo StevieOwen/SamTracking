@@ -1,0 +1,48 @@
+
+{
+    "id": "/",
+    "name": "SAMTRACKING",
+    "short_name": "SAMTRACKING",
+    "description": "SAM Enterprises order and shipment tracking application",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#ffffff",
+    "theme_color": "#1e293b",
+    "icons": [
+        {
+            "src": "/icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "screenshots": [
+        {
+            "src": "/screenshots/desktop.png",
+            "sizes": "1842x883",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "SAMTRACKING desktop dashboard"
+        },
+        {
+            "src": "/screenshots/mobile.png",
+            "sizes": "510x792",
+            "type": "image/png",
+            "label": "SAMTRACKING mobile dashboard"
+        }
+    ]
+}
