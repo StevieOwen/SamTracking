@@ -43,6 +43,7 @@
             <p class="text-sm text-[#99959D]">
                 &copy; {{ date('Y') }} SAM Enterprises. All rights reserved.
             </p>
+
         </div>
 
 
@@ -60,6 +61,8 @@
                     >
                 </div>
 
+
+                {{-- Page heading --}}
                 <div class="mb-10">
                     <p class="text-sm font-semibold uppercase tracking-[0.2em] text-[#817B87]">
                         SAM Tracking Portal
@@ -93,7 +96,13 @@
                 @endif
 
 
-                <form method="POST" action="{{ route('login.store') }}" class="space-y-6">
+                {{-- Login form --}}
+                <form
+                    id="loginForm"
+                    method="POST"
+                    action="{{ route('login.store') }}"
+                    class="space-y-6"
+                >
                     @csrf
 
                     {{-- Email --}}
@@ -211,16 +220,54 @@
 
 
                     {{-- Submit button --}}
-                    <button
-                        type="submit"
-                        class="w-full rounded-lg bg-[#211D26] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#302B35] focus:outline-none focus:ring-2 focus:ring-[#99959D] focus:ring-offset-2"
-                    >
-                        Sign in to your account
-                    </button>
+                    <div class="relative">
+
+                        <button
+                            id="loginButton"
+                            type="submit"
+                            class="w-full rounded-lg bg-[#211D26] px-4 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#302B35] focus:outline-none focus:ring-2 focus:ring-[#99959D] focus:ring-offset-2"
+                        >
+                            Sign in to your account
+                        </button>
+
+                        {{-- Loading spinner --}}
+                        <div
+                            id="loginSpinner"
+                            class="hidden w-full items-center justify-center gap-3 rounded-lg bg-[#211D26] px-4 py-3.5 text-sm font-semibold text-white shadow-sm"
+                            role="status"
+                            aria-live="polite"
+                        >
+                            <svg
+                                class="h-5 w-5 animate-spin"
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                            >
+                                <circle
+                                    class="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    stroke-width="4"
+                                />
+
+                                <path
+                                    class="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
+                                />
+                            </svg>
+
+                            <span>Signing in...</span>
+                        </div>
+
+                    </div>
 
                 </form>
 
 
+                {{-- Footer --}}
                 <p class="mt-10 text-center text-xs leading-6 text-gray-400">
                     Access is restricted to authorized SAM Enterprises personnel.
                     Contact your administrator if you need assistance.
@@ -232,9 +279,13 @@
     </div>
 
 
-    {{-- Password visibility toggle --}}
+    {{-- Login and password scripts --}}
     <script>
         document.addEventListener('DOMContentLoaded', function () {
+
+            // ==========================================
+            // PASSWORD VISIBILITY TOGGLE
+            // ==========================================
 
             const passwordInput = document.getElementById('password');
             const toggleButton = document.getElementById('togglePassword');
@@ -262,6 +313,44 @@
                     'aria-pressed',
                     isPasswordHidden ? 'true' : 'false'
                 );
+
+            });
+
+
+            // ==========================================
+            // LOGIN LOADING SPINNER
+            // ==========================================
+
+            const loginForm = document.getElementById('loginForm');
+            const loginButton = document.getElementById('loginButton');
+            const loginSpinner = document.getElementById('loginSpinner');
+
+            loginForm.addEventListener('submit', function (event) {
+
+                // Allow browser validation to handle empty or invalid fields.
+                if (!loginForm.checkValidity()) {
+                    return;
+                }
+
+                // Prevent duplicate form submissions.
+                if (loginForm.dataset.submitting === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+
+                loginForm.dataset.submitting = 'true';
+
+                // Hide the login button.
+                loginButton.classList.add('hidden');
+
+                // Display the loading spinner.
+                loginSpinner.classList.remove('hidden');
+                loginSpinner.classList.add('flex');
+
+                // Prevent changing the credentials during submission.
+                loginForm.querySelectorAll('input').forEach(function (input) {
+                    input.readOnly = true;
+                });
 
             });
 
